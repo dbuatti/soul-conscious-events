@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use **Kit's free tier** for the weekly Melbourne guide and a **free WhatsApp Channel** for discovery. Do not use paid WhatsApp APIs, unofficial gateways, or schedulers at this stage.
+Use **Kit's free tier** for the daily Melbourne guide and a **free WhatsApp Channel** for discovery. Do not use paid WhatsApp APIs, unofficial gateways, or schedulers at this stage.
 
 - Kit free: up to 10,000 subscribers, unlimited broadcasts.
 - Supabase signups: already running; no extra infrastructure cost.
@@ -15,7 +15,7 @@ Keep the two audiences separate:
 
 ## Kit setup
 
-**Status (27 Nov 2026):** dedicated SoulFlow Kit account created with `soulconsciousevents@gmail.com`, email confirmed, Creator trial cancelled and account downgraded to the **Free plan** (no card entered, no charge). Default sending time set to 9am Australia/Melbourne. Test subscriber `daniele.buatti@gmail.com` added and a real welcome broadcast was sent successfully; Gmail initially filed it in Spam, so it was marked **Report not spam** and is now in the Inbox. A reusable **“Melbourne Weekly Picks”** email template has been saved in Kit.
+**Status (27 Nov 2026):** dedicated SoulFlow Kit account created with `soulconsciousevents@gmail.com`, email confirmed, Creator trial cancelled and account downgraded to the **Free plan** (no card entered, no charge). Default sending time set to 9am Australia/Melbourne. Test subscriber `daniele.buatti@gmail.com` added and a real welcome broadcast was sent successfully; Gmail initially filed it in Spam, so it was marked **Report not spam** and is now in the Inbox. A reusable **“Melbourne Daily Picks”** email template has been saved in Kit (the old "Melbourne Weekly Picks" template is no longer used).
 
 - **No em dashes** in any email subject or body. Use commas, full stops or plain hyphens instead.
 - **No Kit branding or odd address** in the footer. The mailing address is set to `SoulFlow, Melbourne, VIC 3000, Australia`; the custom templates avoid the free Kit footer.
@@ -25,7 +25,7 @@ Keep the two audiences separate:
 1. Sign in to Kit with `soulconsciousevents@gmail.com`.
 2. Use the free plan. This is a dedicated SoulFlow audience, separate from the personal business.
 3. Keep double opt-in in mind when importing: only import people who opted into SoulFlow.
-4. Reusable templates: **Melbourne Weekly Picks** and **Melbourne Daily Picks**.
+4. Reusable template: **Melbourne Daily Picks**. The old "Melbourne Weekly Picks" template can be left in Kit but is not used.
 5. The daily email is sent by **GitHub Actions** (`.github/workflows/daily-kit-email.yml`), entirely on GitHub's servers: independent of whether this Mac is on or asleep. It runs at 08:15 Melbourne (two UTC cron slots + a local-time guard to avoid a double send) and calls `node scripts/send-daily-kit.mjs`, which queues a Kit broadcast for 9am Melbourne. `KIT_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are encrypted repository secrets. A manual **Run workflow** sends immediately (`SEND_NOW=1`). The old OpenChamber task and Mac LaunchAgent were removed on 29 Nov after the agent task hung and missed a send.
 6. Export subscribers from SoulFlow: `/admin/panel?tab=newsletter` → **Export CSV** → filter city = Melbourne.
 7. Import only people who explicitly opted into SoulFlow daily picks. Never import purchased or scraped lists.

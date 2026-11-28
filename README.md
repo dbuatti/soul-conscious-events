@@ -34,6 +34,6 @@ deno test supabase/functions/_shared/event-import.test.ts
 
 ## Growth features
 
-See [`docs/growth-playbook.md`](docs/growth-playbook.md) for the city guides, weekly-picks signup, event share kit and first-30-days plan.
+See [`docs/growth-playbook.md`](docs/growth-playbook.md) for the city guides, daily-picks signup, event share kit and first-30-days plan.
 
-The newsletter signup requires the `20261127013236_weekly_picks_subscribers` migration to be applied before it can accept subscribers.
+The newsletter signup requires the `20261127013236_weekly_picks_subscribers` migration to be applied before it can accept subscribers (the filename keeps its original name; the feature is now the daily guide). The daily 9am email is sent by `.github/workflows/daily-kit-email.yml` on GitHub's servers.

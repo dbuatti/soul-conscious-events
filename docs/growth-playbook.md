@@ -1,22 +1,23 @@
 # SoulFlow growth playbook
 
-SoulFlow already has supply: an event importer, recurring-event support, public event pages, a map, weekly Instagram slides and a link-in-bio page. The growth job is to build **one local weekly habit**, not to add more national inventory.
+SoulFlow already has supply: an event importer, recurring-event support, public event pages, a map, weekly Instagram slides and a link-in-bio page. The growth job is to build **one local daily habit**, not to add more national inventory.
 
 ## The loop
 
 **Chosen beachhead: Melbourne.** Until that local habit is working, treat the other city guides as secondary.
 
-1. Pick one city and five genuinely good events for the week.
+1. Let the daily email show everything on today in Melbourne (up to 10 events, with a website link if there are more). No manual curation needed.
 2. Publish a carousel and Stories with direct event links.
-3. Ask every featured host to share the event page or weekly post.
-4. Capture email addresses for the next weekly guide.
-5. Repeat on the same day each week.
+3. Ask every featured host to share the event page or a post.
+4. Capture email addresses for the next daily guide.
+5. Repeat every morning at 9am (fully automated by GitHub Actions).
 6. Review booking clicks, shares, repeat visitors and new host submissions.
 
 ## What is implemented in the app
 
 - **City guides:** `/melbourne`, `/sydney`, `/brisbane`, `/perth`, `/adelaide`, `/hobart`, `/canberra`, `/darwin`.
-- **Weekly-picks signup:** homepage, every city guide and `/link`. Subscribers are stored in `newsletter_subscribers` through an RLS-protected insert.
+- **Daily-picks signup:** homepage, every city guide, `/subscribe` and `/link`. Subscribers are stored in `newsletter_subscribers` through an RLS-protected insert.
+- **Daily email:** GitHub Actions workflow `daily-kit-email.yml` sends "everything on today" at 9am Melbourne, entirely server-side (independent of any local machine). It queries approved VIC events for today, shows up to 10, and adds a "see more on the website" nudge when there are more. `scripts/send-daily-kit.mjs` also syncs new signups into Kit.
 - **Admin subscriber list:** `/admin/panel?tab=newsletter` with city filters and CSV export.
 - **Event share kit:** event pages and event dialogs can share, copy a tracked link, copy an attendee caption or copy an organiser promo caption.
 - **UTM attribution:** shared links carry `utm_source`, `utm_medium`, `utm_campaign` and `utm_content`; page visits retain the source in analytics.
@@ -25,9 +26,9 @@ SoulFlow already has supply: an event importer, recurring-event support, public 
 
 ## Database setup
 
-Apply `supabase/migrations/20261127013236_weekly_picks_subscribers.sql` before deploying the signup UI. It creates the subscriber table, a validated anonymous insert policy, an admin-only read policy and the supporting index.
+Apply `supabase/migrations/20261127013236_weekly_picks_subscribers.sql` before deploying the signup UI. It creates the subscriber table, a validated anonymous insert policy, an admin-only read policy and the supporting index. (The filename keeps its original name; the feature is now the daily guide.)
 
-The signup uses a direct PostgREST insert with `return=minimal`. RLS validates and normalises the email, city and source; browser clients cannot read or modify subscriber rows. Export the admin list into Kit (or another email platform) to send the weekly guide.
+The signup uses a direct PostgREST insert with `return=minimal`. RLS validates and normalises the email, city and source; browser clients cannot read or modify subscriber rows. The daily GitHub Actions run syncs new signups into Kit and sends the guide automatically. The admin list at `/admin/panel?tab=newsletter` still supports CSV export if you need to import into another email platform.
 
 ## First 30 days
 
@@ -35,7 +36,7 @@ The signup uses a direct PostgREST insert with `return=minimal`. RLS validates a
 
 - Melbourne is the beachhead; use the `/melbourne` guide as the primary destination.
 - Contact 15 Melbourne venues or organisers personally.
-- Manually curate the first five events.
+- Confirm today's events render with descriptions and booking links (the email is automatic).
 - Publish the first carousel and Stories.
 
 ### Week 2 — activate hosts
@@ -48,8 +49,8 @@ The signup uses a direct PostgREST insert with `return=minimal`. RLS validates a
 ### Week 3 — start the email habit
 
 - Put the city guide link in Stories and the Instagram bio.
-- Send the first weekly-picks email from the admin CSV export.
-- Keep the email short: five events, one line each, direct booking links.
+- The daily 9am email is already automated; verify the first scheduled run in `docs/send-status.json` and Kit.
+- Keep the email useful: everything on today, up to 10 events with direct booking links and a link to the full list on the website.
 
 ### Week 4 — review and double down
 
@@ -62,21 +63,21 @@ The signup uses a direct PostgREST insert with `return=minimal`. RLS validates a
 
 ### Venue / organiser
 
-> Hey [name] — we've listed [event] on SoulFlow, our free guide to conscious events in [city]. Here's the page: [tracked link]. We're featuring five local events each week. If you share the post or page with your audience, we'll include your next event in the next guide too.
+> Hey [name] — we've listed [event] on SoulFlow, our free guide to conscious events in [city]. Here's the page: [tracked link]. We send a daily email with everything on today in [city]. If you share the post or page with your audience, we'll include your next event in the next guide too.
 
-### Weekly social caption
+### Daily social caption
 
-> Five soulful things to do in [city] this week ✨
+> Everything soulful in [city] today ✨
 >
-> 1. [Event] — [day/time]
-> 2. [Event] — [day/time]
+> 1. [Event] — [time]
+> 2. [Event] — [time]
 > ...
 >
 > Full details and booking links are in our bio. Which one are you coming to?
 
 ### Host follow-up
 
-> Thanks again for sharing [event]. We had [number] people open the listing and [number] click through to booking. Would you like us to include your next gathering in next week's five?
+> Thanks again for sharing [event]. We had [number] people open the listing and [number] click through to booking. Would you like us to include your next gathering in tomorrow's guide?
 
 ## Metrics that matter
 
