@@ -1,0 +1,60 @@
+name: Daily Kit email
+
+# Sends the SoulFlow "everything on today" Melbourne email every morning.
+# Runs entirely on GitHub's servers, independent of any local machine.
+# Two UTC slots cover AEST (+10) and AEDT (+11); the guard step ensures only
+# the slot that lands at 08:15 Melbourne actually sends, so it never doubles.
+on:
+  schedule:
+    - cron: '15 21 * * *' # 08:15 Melbourne during AEDT (Nov-Apr)
+    - cron: '15 22 * * *' # 08:15 Melbourne during AEST (Apr-Nov)
+  workflow_dispatch: # "Run workflow" button in Actions; sends immediately
+
+concurrency:
+  group: daily-kit-email
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: https://tbyjdhxpbfvqsrzzdjwi.supabase.co
+      VITE_SUPABASE_URL: https://tbyjdhxpbfvqsrzzdjwi.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check secrets are configured
+        id: guard
+        run: |
+          if [ -z "$KIT_API_KEY" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::notice::Skipping: add KIT_API_KEY and SUPABASE_SERVICE_ROLE_KEY repository secrets."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Only run in the 08:15 Melbourne slot (scheduled runs)
+        if: steps.guard.outputs.skip != 'true' && github.event_name == 'schedule'
+        id: slot
+        run: |
+          hour=$(TZ=Australia/Melbourne date +%H)
+          minute=$(TZ=Australia/Melbourne date +%M)
+          echo "Melbourne local time: $hour:$minute"
+          if [ "$hour" != "08" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.skip != 'true' && steps.slot.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.skip != 'true' && steps.slot.outputs.skip != 'true'
+        with:
+          node-version: 20
+
+      - name: Build and schedule today's broadcast
+        if: steps.guard.outputs.skip != 'true' && steps.slot.outputs.skip != 'true'
+        env:
+          # Manual runs send immediately; scheduled runs queue for 09:00 Melbourne.
+          SEND_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+        run: node scripts/send-daily-kit.mjs

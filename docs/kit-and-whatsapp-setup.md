@@ -26,11 +26,13 @@ Keep the two audiences separate:
 2. Use the free plan. This is a dedicated SoulFlow audience, separate from the personal business.
 3. Keep double opt-in in mind when importing: only import people who opted into SoulFlow.
 4. Reusable templates: **Melbourne Weekly Picks** and **Melbourne Daily Picks**.
-5. A daily OpenChamber task runs `node scripts/send-daily-kit.mjs` at 08:15 Melbourne, which creates a Kit broadcast scheduled for 9am Melbourne (`SEND_NOW=1` sends immediately for testing). The old 08:00 review-draft task is disabled.
+5. The daily email is sent by **GitHub Actions** (`.github/workflows/daily-kit-email.yml`), entirely on GitHub's servers: independent of whether this Mac is on or asleep. It runs at 08:15 Melbourne (two UTC cron slots + a local-time guard to avoid a double send) and calls `node scripts/send-daily-kit.mjs`, which queues a Kit broadcast for 9am Melbourne. `KIT_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are encrypted repository secrets. A manual **Run workflow** sends immediately (`SEND_NOW=1`). The old OpenChamber task and Mac LaunchAgent were removed on 29 Nov after the agent task hung and missed a send.
 6. Export subscribers from SoulFlow: `/admin/panel?tab=newsletter` → **Export CSV** → filter city = Melbourne.
 7. Import only people who explicitly opted into SoulFlow daily picks. Never import purchased or scraped lists.
 
-**Signup path verified 28 Nov 2026:** the `newsletter_subscribers` table was empty simply because nobody had signed up yet, not because of a bug. An anonymous insert through PostgREST with `Prefer: return=minimal` returns 201 and persists the row (the form uses exactly that call). `Prefer: return=representation` would return 401 by design, since anon has no SELECT grant. The first real website signup will flow into Kit on the next daily send via `syncSubscribers()`.
+**Signup path verified 28 Nov 2026:** an anonymous insert through PostgREST with `Prefer: return=minimal` returns 201 and persists the row (the form uses exactly that call). `Prefer: return=representation` would return 401 by design, since anon has no SELECT grant. Website signups flow into Kit on the next daily send via `syncSubscribers()`; the first real signup was synced and received the 9am email on 29 Nov.
+
+**Verified 29 Nov 2026:** the GitHub Actions path was tested with no `.env` on disk, using only repository secrets as environment variables. `scripts/lib/env.mjs` now lets real environment variables override `.env`, so the same script runs locally and in CI. `KIT_API_KEY` is stored as an encrypted GitHub repository secret (never in the repo).
 
 ## WhatsApp Channel setup
 
