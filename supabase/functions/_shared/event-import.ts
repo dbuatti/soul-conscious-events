@@ -138,6 +138,19 @@ export const normalizeUrl = (raw: string | null | undefined): string | null => {
   }
 };
 
+/**
+ * Identity key for "the same event" even when two different booking URLs are
+ * used for it (e.g. Eventbrite issues two ticket IDs for one gathering).
+ * Deliberately coarse: same name, date and venue is enough to call it a dup.
+ */
+export const eventIdentityKey = (name: string | null | undefined, date: string | null | undefined, venue: string | null | undefined): string | null => {
+  const clean = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const n = clean(name);
+  const d = clean(date);
+  if (!n || !d) return null;
+  return `${n}|${d}|${clean(venue)}`;
+};
+
 /** Blocks loopback, link-local and private-network targets. */
 export const isPublicHttpUrl = (raw: string): boolean => {
   let url: URL;

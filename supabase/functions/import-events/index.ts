@@ -3,7 +3,7 @@ import { corsHeaders, createAdminClient, jsonResponse, requireAdmin } from '../_
 import { politeFetch, robotsFor } from '../_shared/page-fetch.ts';
 import {
   eventsFromHtml, eventsFromIcs, extractJsonLdNodes, findEventLinks, findPaginationLinks,
-  htmlToText, jsonLdListUrls, looksLikeIcs, normalizeUrl,
+  htmlToText, jsonLdListUrls, looksLikeIcs, normalizeUrl, eventIdentityKey,
   classifyEventType, detectState, parseSitemap, scoreRelevance, sitemapsFromRobots, eventUrlsFromSitemap,
   orderSitemapsByLikelihood,
   approvalFor, splitListingEvents, type ImportedEvent, type MapOptions,
@@ -231,13 +231,16 @@ serve(async (req) => {
   // so declined imports don't come back.
   const knownExternalIds = new Set<string>();
   const knownLinks = new Set<string>();
+  const knownIdentities = new Set<string>();
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('events').select('ticket_link, external_id').range(from, from + 999);
+    const { data, error } = await db.from('events').select('ticket_link, external_id, event_name, event_date, place_name').range(from, from + 999);
     if (error) return jsonResponse({ error: `Could not load existing events: ${error.message}` }, 500);
     for (const row of data ?? []) {
       if (row.external_id) knownExternalIds.add(row.external_id);
       const link = normalizeUrl(row.ticket_link);
       if (link) knownLinks.add(link);
+      const identity = eventIdentityKey(row.event_name, row.event_date, row.place_name);
+      if (identity) knownIdentities.add(identity);
     }
     if (!data || data.length < 1000) break;
   }
@@ -329,10 +332,14 @@ serve(async (req) => {
     const fresh: ImportedEvent[] = [];
     for (const { event, strictLinkDedupe } of candidates) {
       const link = normalizeUrl(event.ticket_link);
+      const identity = eventIdentityKey(event.event_name, event.event_date, event.place_name);
       if (knownExternalIds.has(event.external_id)) continue;
       if (strictLinkDedupe && link && knownLinks.has(link)) continue;
+      // Two booking URLs can point at one gathering; name + date + venue wins.
+      if (identity && knownIdentities.has(identity)) continue;
       knownExternalIds.add(event.external_id);
       if (strictLinkDedupe && link) knownLinks.add(link);
+      if (identity) knownIdentities.add(identity);
       fresh.push(event);
     }
 

@@ -1,6 +1,6 @@
 // Run with: deno test supabase/functions/_shared/event-import.test.ts
 import assert from 'node:assert/strict';
-import { approvalFor, classifyEventType, detectState, eventUrlsFromSitemap, eventsFromHtml, eventsFromIcs, extendTruncatedDescription, extractJsonLdNodes, findEventLinks, findPaginationLinks, isoToLocalParts, jsonLdListUrls, looksLikeEventPath, nextOccurrenceOnOrAfter, normalizeUrl, orderSitemapsByLikelihood, parseSitemap, priceFromOffers, robotsAllows, scoreRelevance, sitemapsFromRobots, splitListingEvents } from './event-import.ts';
+import { approvalFor, classifyEventType, detectState, eventIdentityKey, eventUrlsFromSitemap, eventsFromHtml, eventsFromIcs, extendTruncatedDescription, extractJsonLdNodes, findEventLinks, findPaginationLinks, isoToLocalParts, jsonLdListUrls, looksLikeEventPath, nextOccurrenceOnOrAfter, normalizeUrl, orderSitemapsByLikelihood, parseSitemap, priceFromOffers, robotsAllows, scoreRelevance, sitemapsFromRobots, splitListingEvents } from './event-import.ts';
 
 const OPTS = { today: '2026-10-05', maxDate: '2027-10-05' };
 
@@ -252,6 +252,15 @@ Deno.test('classifies event types', () => {
 Deno.test('normalises URLs for duplicate detection', () => {
   assert.equal(normalizeUrl('https://WWW.Eventbrite.com.au/e/x-tickets-1/?aff=1#top'), 'eventbrite.com.au/e/x-tickets-1');
   assert.equal(normalizeUrl('mailto:hi@example.com'), null);
+});
+
+Deno.test('identity key catches the same event with two booking URLs', () => {
+  const a = eventIdentityKey('Loba Soma ~ Women’s Circle', '2026-11-29', '527 Sydney Rd');
+  const b = eventIdentityKey('  loba soma ~ women’s circle  ', '2026-11-29', '527 SYDNEY RD');
+  assert.equal(a, b);
+  assert.equal(eventIdentityKey('Different name', '2026-11-29', '527 Sydney Rd') === a, false);
+  assert.equal(eventIdentityKey('Loba Soma', '2026-11-30', '527 Sydney Rd') === eventIdentityKey('Loba Soma', '2026-11-29', '527 Sydney Rd'), false);
+  assert.equal(eventIdentityKey(null, '2026-11-29', null), null);
 });
 
 Deno.test('respects robots.txt', () => {
