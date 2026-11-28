@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Event } from '@/types/event';
 import BookmarkButton from '@/components/BookmarkButton';
-import { getBaseEventId, formatPrice, formatPriceShort, getGoogleCalendarUrl, downloadIcalFile } from '@/utils/event-utils';
+import { getBaseEventId, formatPriceShort, getGoogleCalendarUrl, downloadIcalFile } from '@/utils/event-utils';
 import { getBookingTarget } from '@/utils/booking';
 import SEO from '@/components/SEO';
 import { logUiAction } from '@/lib/analytics';
@@ -370,7 +370,7 @@ const EventDetailPage: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              {event.price && detailRow(Ticket, formatPrice(event.price), 'Admission')}
+              {event.price && detailRow(Ticket, formatPriceShort(event.price), 'Admission')}
               {event.organizer_contact && detailRow(User, event.organizer_contact, 'Host')}
               {event.full_address && !event.price && !event.organizer_contact && detailRow(MapPin, event.place_name || 'Venue', event.full_address)}
             </div>

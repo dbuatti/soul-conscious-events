@@ -43,7 +43,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Event } from '@/types/event';
 import BookmarkButton from '@/components/BookmarkButton';
-import { formatPrice, getGoogleCalendarUrl, downloadIcalFile, getBaseEventId } from '@/utils/event-utils';
+import { formatPriceShort, getGoogleCalendarUrl, downloadIcalFile, getBaseEventId } from '@/utils/event-utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { openInMaps } from '@/lib/utils';
 import EventCardFallback from '@/components/EventCardFallback';
@@ -68,8 +68,8 @@ const EventDetailDialog: React.FC<EventDetailDialogProps> = ({ event: listEvent,
   const [event, setEvent] = useState<Event | null>(listEvent);
 
   useEffect(() => {
-    if (listEvent && (!event || event.id !== listEvent.id)) setEvent(listEvent);
-  }, [listEvent, event?.id]);
+    if (listEvent) setEvent((current) => (current?.id === listEvent.id ? current : listEvent));
+  }, [listEvent]);
 
   useEffect(() => {
     if (!isOpen || !listEvent) return;
@@ -269,7 +269,7 @@ const EventDetailDialog: React.FC<EventDetailDialogProps> = ({ event: listEvent,
             {event.price && (
               <div className="flex items-center text-foreground">
                 <DollarSign className="mr-2 h-4 w-4 text-primary flex-shrink-0" />
-                <span className="font-bold text-sm">{formatPrice(event.price)}</span>
+                <span className="font-bold text-sm">{formatPriceShort(event.price)}</span>
               </div>
             )}
           </div>

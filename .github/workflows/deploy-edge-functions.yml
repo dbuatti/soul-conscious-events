@@ -21,7 +21,7 @@ jobs:
       SUPABASE_PROJECT_REF: tbyjdhxpbfvqsrzzdjwi
       GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check access token is configured
         run: |
@@ -30,7 +30,7 @@ jobs:
             exit 1
           fi
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           # Pinned for the same reason as import-events.yml: "latest" resolves
           # via the GitHub API and gets rate limited. Bump deliberately.
