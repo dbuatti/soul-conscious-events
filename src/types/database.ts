@@ -28,6 +28,9 @@ export interface EventAnalyticsLog {
   event_id: string;
   log_type: 'view' | 'ticket_click' | string;
   logged_at: string;
+  session_id?: string | null;
+  device_type?: string | null;
+  referrer?: string | null;
   events?: { event_name?: string | null } | null;
 }
 
@@ -40,6 +43,12 @@ export interface PageVisitLog {
   page_path?: string | null;
   action_type?: string | null;
   logged_at?: string;
+  device_type?: string | null;
+  session_id?: string | null;
+  referrer?: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
 }
 
 export interface NewsletterSubscriber {

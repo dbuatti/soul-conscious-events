@@ -40,6 +40,10 @@ const AnalyticsDashboard: React.FC = () => {
   const [eventAnalyticsData, setEventAnalyticsData] = useState<EventAnalytics[]>([]);
   const [pageAnalyticsData, setPageAnalyticsData] = useState<PageAnalytics[]>([]);
   const [searchTerms, setSearchTerms] = useState<{ term: string; count: number }[]>([]);
+  const [deviceBreakdown, setDeviceBreakdown] = useState<{ label: string; count: number }[]>([]);
+  const [referrerBreakdown, setReferrerBreakdown] = useState<{ label: string; count: number }[]>([]);
+  const [utmSourceBreakdown, setUtmSourceBreakdown] = useState<{ label: string; count: number }[]>([]);
+  const [sessionStats, setSessionStats] = useState<{ total: number; returning: number } | null>(null);
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [loadingPages, setLoadingPages] = useState(true);
   const [startDate, setStartDate] = useState<Date | undefined>(subDays(new Date(), 30));
@@ -181,8 +185,21 @@ const AnalyticsDashboard: React.FC = () => {
     const aggregatedData: { [key: string]: PageAnalytics } = {};
     const searchTermCounts: { [key: string]: number } = {};
 
+    const deviceCounts: { [key: string]: number } = {};
+    const referrerCounts: { [key: string]: number } = {};
+    const utmCounts: { [key: string]: number } = {};
+    const sessionCounts: { [key: string]: number } = {};
+
     logs.forEach((log: PageVisitLog) => {
       const pagePath = log.page_path as string;
+
+      // Enriched breakdowns (present only after migration 0016 is applied).
+      const row = log as unknown as { device_type?: string; referrer?: string; utm_source?: string };
+      if (row.device_type) deviceCounts[row.device_type] = (deviceCounts[row.device_type] || 0) + 1;
+      if (row.referrer) referrerCounts[row.referrer] = (referrerCounts[row.referrer] || 0) + 1;
+      if (row.utm_source) utmCounts[row.utm_source] = (utmCounts[row.utm_source] || 0) + 1;
+      const sid = (log as unknown as { session_id?: string }).session_id;
+      if (sid) sessionCounts[sid] = (sessionCounts[sid] || 0) + 1;
 
       if (log.action_type?.startsWith('search:')) {
         const term = log.action_type.slice('search:'.length).trim().toLowerCase();
@@ -214,6 +231,31 @@ const AnalyticsDashboard: React.FC = () => {
         .sort((a, b) => b.count - a.count)
         .slice(0, 20),
     );
+    setDeviceBreakdown(
+      Object.entries(deviceCounts)
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count),
+    );
+    setReferrerBreakdown(
+      Object.entries(referrerCounts)
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 15),
+    );
+    setUtmSourceBreakdown(
+      Object.entries(utmCounts)
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count),
+    );
+    const sessionKeys = Object.keys(sessionCounts);
+    if (sessionKeys.length > 0) {
+      setSessionStats({
+        total: sessionKeys.length,
+        returning: sessionKeys.filter((k) => sessionCounts[k] > 1).length,
+      });
+    } else {
+      setSessionStats(null);
+    }
 
     let finalData = Object.values(aggregatedData);
 
@@ -503,6 +545,58 @@ const AnalyticsDashboard: React.FC = () => {
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {deviceBreakdown.length > 0 && (
+        <>
+          <Separator className="my-8" />
+          <h3 className="text-2xl font-bold text-foreground mb-4 flex items-center">
+            <BarChart className="mr-2 h-6 w-6 text-primary" /> Audience & sources
+          </h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Available once migration 0016 is applied; otherwise these stay empty.
+          </p>
+          {sessionStats && (
+            <div className="mb-4 text-sm text-foreground">
+              Unique sessions: <strong>{sessionStats.total}</strong> · Returning (2+ visits): <strong>{sessionStats.returning}</strong>
+            </div>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <h4 className="font-semibold mb-2">Devices</h4>
+              <Table className="min-w-full bg-card border border-border rounded-lg">
+                <TableHeader><TableRow><TableHead>Device</TableHead><TableHead>Visits</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {deviceBreakdown.map((r) => (
+                    <TableRow key={r.label}><TableCell>{r.label}</TableCell><TableCell>{r.count}</TableCell></TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Top referrers</h4>
+              <Table className="min-w-full bg-card border border-border rounded-lg">
+                <TableHeader><TableRow><TableHead>Source</TableHead><TableHead>Visits</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {referrerBreakdown.map((r) => (
+                    <TableRow key={r.label}><TableCell>{r.label}</TableCell><TableCell>{r.count}</TableCell></TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">UTM sources</h4>
+              <Table className="min-w-full bg-card border border-border rounded-lg">
+                <TableHeader><TableRow><TableHead>Campaign source</TableHead><TableHead>Visits</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {utmSourceBreakdown.map((r) => (
+                    <TableRow key={r.label}><TableCell>{r.label}</TableCell><TableCell>{r.count}</TableCell></TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
