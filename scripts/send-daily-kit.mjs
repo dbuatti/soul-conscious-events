@@ -295,9 +295,16 @@ async function main() {
     process.exit(1);
   }
   if (events.length === 0) {
-    console.error('No suitable events found');
-    logStatus('no_events');
-    process.exit(1);
+    const message = `No approved, non-deleted VIC events dated ${melbourneDate(now)} — daily email skipped.`;
+    console.log(`::warning::${message}`);
+    logStatus('no_events', { date: melbourneDate(now), subject: SUBJECT });
+    const alert = `# ⚠️ NO EVENTS — DAILY EMAIL SKIPPED\n\nTime: ${now.toISOString()}\nMelbourne date: ${melbourneDate(now)}\nReason: ${message}\n`;
+    try { fs.writeFileSync(path.join(ROOT, 'docs', 'ALERT.md'), alert); } catch (e) { console.error('Could not write alert:', e); }
+    // Make the skip visible on the Actions run page, not just in the raw log.
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ⚠️ Daily email skipped\n\n${message}\n`); } catch (e) {}
+    }
+    return;
   }
   console.log(`Found ${events.length} events happening today (Melbourne time).`);
 

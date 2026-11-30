@@ -52,3 +52,11 @@ jobs:
           # or immediately if GitHub delivered the run after 09:00.
           SEND_NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node scripts/send-daily-kit.mjs
+
+      - name: Surface any alert in the run summary
+        if: always() && steps.guard.outputs.skip != 'true'
+        run: |
+          if [ -f docs/ALERT.md ]; then
+            echo "## Alert" >> "$GITHUB_STEP_SUMMARY"
+            cat docs/ALERT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
