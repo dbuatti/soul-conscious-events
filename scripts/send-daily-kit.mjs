@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from './lib/env.mjs';
+import { findBroadcastSentOn, melbourneDate, melbourneHour } from './lib/kit-broadcasts.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -15,6 +16,7 @@ if (!KIT_API_KEY) throw new Error('KIT_API_KEY missing in .env');
 if (!SUPABASE_URL) throw new Error('SUPABASE_URL missing in .env');
 
 const SITE_URL = 'https://soulflowau.vercel.app';
+const SUBJECT = 'SoulFlow Melbourne: everything on today';
 const STATUS_FILE = path.join(ROOT, 'docs', 'send-status.json');
 const SUBSCRIBER_LOG = path.join(ROOT, 'docs', 'subscriber-counts.csv');
 
@@ -259,6 +261,23 @@ function buildHtml(events, hiddenCount = 0) {
 
 // --- Main ---
 async function main() {
+  // GitHub's scheduler may fire hours late, or fire more than once on a day.
+  // Only one broadcast with this subject per Melbourne day, whatever the trigger.
+  const now = new Date();
+  console.log(`Melbourne now: ${melbourneDate(now)} ${String(melbourneHour(now)).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')} (UTC ${now.toISOString()})`);
+  try {
+    const existing = await findBroadcastSentOn(KIT_API_KEY, SUBJECT, now);
+    if (existing) {
+      console.log(`::warning::Today's broadcast ${existing.id} already exists (${existing.status}); skipping to avoid a duplicate.`);
+      logStatus('already_sent', { broadcastId: existing.id, status: existing.status, subject: SUBJECT });
+      return;
+    }
+  } catch (e) {
+    // If the lookup fails, still try to send — the POST below will report a
+    // real failure if the API really is unavailable.
+    console.log(`::notice::Could not check for an existing broadcast today: ${e.message}`);
+  }
+
   let subscriberCount = 0;
   try {
     subscriberCount = await syncSubscribers();
@@ -285,15 +304,18 @@ async function main() {
   const hiddenCount = Math.max(0, events.length - MAX_EVENTS);
   const picks = events.slice(0, MAX_EVENTS);
   const topEvent = picks[0];
-  const subject = `SoulFlow Melbourne: everything on today`;
+  const subject = SUBJECT;
   const previewText = hiddenCount > 0
     ? `${picks.length} soulful things today, plus ${hiddenCount} more on the website.`
     : `${topEvent.event_name} and ${picks.length - 1} more soulful things to do in Melbourne today.`;
   const content = buildHtml(picks, hiddenCount);
 
   // Work out "9am in Melbourne" properly across AEST/AEDT, without hardcoding an offset.
-  const target = nextMelbourneNineAm();
-  const sendAt = process.env.SEND_NOW === '1' ? new Date().toISOString() : target.toISOString();
+  // If GitHub delivers the run late (past 09:00 Melbourne), send immediately:
+  // queueing for the *next* 09:00 would attach today's events to tomorrow's email.
+  const sendNow = process.env.SEND_NOW === '1' || melbourneHour(now) >= 9;
+  const sendAt = sendNow ? new Date().toISOString() : nextMelbourneNineAm().toISOString();
+  console.log(`Send mode: ${sendNow ? 'immediately' : 'scheduled for 09:00 Melbourne'}, send_at=${sendAt}`);
 
   const payload = {
     email_template_id: 5732515,
