@@ -1,0 +1,63 @@
+name: Daily Kit email watchdog
+
+# Safety net for the best-effort "Daily Kit email" schedule.
+# If GitHub misses the morning cron, this workflow checks whether today's
+# Melbourne broadcast already exists. If not, it sends it once.
+#
+# It reuses the same sender (scripts/send-daily-kit.mjs), which dedupes by
+# Melbourne date + subject, so it can never double-send.
+
+on:
+  schedule:
+    - cron: '35 23 * * *'  # 10:35 Melbourne during AEDT (Nov-Apr)
+    - cron: '0 0 * * *'    # 10:00 Melbourne during AEST (Apr-Nov)
+    - cron: '0 1 * * *'    # 11:00 Melbourne during AEDT
+    - cron: '0 2 * * *'    # 12:00 Melbourne during AEST
+  workflow_dispatch:
+
+concurrency:
+  group: daily-kit-email
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: https://tbyjdhxpbfvqsrzzdjwi.supabase.co
+      VITE_SUPABASE_URL: https://tbyjdhxpbfvqsrzzdjwi.supabase.co
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check secrets are configured
+        id: guard
+        run: |
+          if [ -z "$KIT_API_KEY" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::notice::Skipping: add KIT_API_KEY and SUPABASE_SERVICE_ROLE_KEY repository secrets."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.guard.outputs.skip != 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          node-version: 24
+
+      - name: Send only if today's broadcast is missing
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          # Manual runs send immediately; scheduled runs send immediately too,
+          # because by this point it is already past 09:00 Melbourne.
+          SEND_NOW: '1'
+        run: node scripts/send-daily-kit.mjs
+
+      - name: Surface any alert in the run summary
+        if: always() && steps.guard.outputs.skip != 'true'
+        run: |
+          if [ -f docs/ALERT.md ]; then
+            echo "## Alert" >> "$GITHUB_STEP_SUMMARY"
+            cat docs/ALERT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
