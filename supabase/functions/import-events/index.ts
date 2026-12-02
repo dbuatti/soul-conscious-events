@@ -246,6 +246,17 @@ serve(async (req) => {
   }
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(new Date());
+  // Automatically retire past pending imports so the review inbox doesn't fill up
+  // with events that can no longer happen. Rejected rows stay hidden and won't be
+  // re-imported (they're still part of the known set below).
+  try {
+    await db.from('events')
+      .update({ approval_status: 'rejected' })
+      .eq('approval_status', 'pending')
+      .lt('event_date', today);
+  } catch (e) {
+    console.error('past-event cleanup failed:', e);
+  }
   const maxDateObj = new Date(`${today}T00:00:00Z`);
   maxDateObj.setUTCFullYear(maxDateObj.getUTCFullYear() + 1);
   const opts: MapOptions = { today, maxDate: maxDateObj.toISOString().slice(0, 10) };

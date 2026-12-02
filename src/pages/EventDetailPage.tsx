@@ -58,11 +58,24 @@ const EventDetailPage: React.FC = () => {
         .eq('id', baseId)
         .single();
 
-      if (error) {
+      if (error || !data) {
         console.error('Error fetching event:', error);
         toast.error('Failed to load event details.');
         navigate('/404');
-      } else if (data) {
+        setLoading(false);
+        return;
+      }
+      // Pending/rejected/deleted events are not public: only admins (and the
+      // original creator) may open them. Everyone else gets a 404 so unapproved
+      // events can't be viewed via a direct /events/:id link.
+      const isPubliclyVisible =
+        data.approval_status === 'approved' && data.is_deleted !== true;
+      if (!isPubliclyVisible && !isAdmin && user?.id !== data.user_id) {
+        navigate('/404');
+        setLoading(false);
+        return;
+      }
+      if (data) {
         // If the URL contains a synthetic recurring-instance ID (uuid-yyyyMMdd),
         // override the displayed date so the page shows the clicked instance, not the base event.
         let displayData = data;
@@ -90,14 +103,12 @@ const EventDetailPage: React.FC = () => {
         if (logError) {
           console.error('Error logging event view:', logError);
         }
-      } else {
-        navigate('/404');
       }
       setLoading(false);
     };
 
     fetchEvent();
-  }, [id, navigate, user?.id]);
+  }, [id, navigate, user?.id, isAdmin]);
 
   const handleDelete = async () => {
     if (!event) return;
