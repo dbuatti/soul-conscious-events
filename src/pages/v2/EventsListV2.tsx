@@ -30,7 +30,7 @@ import StateChips from '@/components/v2/StateChips';
 import { useSession } from '@/components/SessionContextProvider';
 import { expandRecurringEvents, getBaseEventId } from '@/utils/event-utils';
 import { logSearch, logUiAction } from '@/lib/analytics';
-import { useEventFilters } from '@/hooks/use-event-filters';
+import { filterEvents, useEventFilters } from '@/hooks/use-event-filters';
 import { useDeleteEvent, useEvents } from '@/hooks/use-events';
 import SEO from '@/components/SEO';
 import WeeklyPicksSignup from '@/components/WeeklyPicksSignup';
@@ -121,7 +121,16 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
     void logUiAction(`view_mode:${viewMode}`, user?.id ?? null);
   }, [viewMode, user?.id]);
 
-  const { filters, setFilters, filteredEvents } = useEventFilters(allEvents, defaultState, debouncedSearchTerm, initialState);
+  const { filters, setFilters, filteredEvents, searchTerm } = useEventFilters(allEvents, defaultState, debouncedSearchTerm, initialState);
+
+  // Calendar view is independent of the date filter above it: it shows every
+  // upcoming event matching the other active filters, not just the selected
+  // day/range, so toggling to the calendar isn't constrained by the date wheel.
+  const calendarEvents = useMemo(
+    () => filterEvents(allEvents, { ...filters, date: 'All Upcoming' }, searchTerm),
+    [allEvents, filters, searchTerm],
+  );
+
   const eventDates = useMemo(() => {
     const stateFilter = filters.state;
     const term = debouncedSearchTerm.trim().toLowerCase();
@@ -222,7 +231,7 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
     });
   };
 
-  const selectedDayEvents = filteredEvents.filter(event => isSameDay(parseISO(event.event_date), selectedDay));
+  const selectedDayEvents = calendarEvents.filter(event => isSameDay(parseISO(event.event_date), selectedDay));
   // The input shows rawSearchTerm so keystrokes appear immediately; only the
   // filtering hook uses the debounced value.
   const hasActiveFilters = rawSearchTerm !== '' || filters.date !== 'All Upcoming' || filters.category.length > 0 || filters.venue.length > 0 || filters.price.length > 0 || filters.state.some((state) => state !== initialState);
@@ -426,7 +435,7 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
             <div className="animate-in fade-in duration-500">
               <Suspense fallback={<ViewLoadingFallback />}>
                 <AdvancedEventCalendar
-                  events={filteredEvents}
+                  events={calendarEvents}
                   onEventSelect={handleViewDetails}
                   selectedDay={selectedDay}
                   onDayClick={setSelectedDay}

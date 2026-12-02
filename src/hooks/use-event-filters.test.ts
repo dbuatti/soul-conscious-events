@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { useEventFilters } from "./use-event-filters";
+import { useEventFilters, filterEvents } from "./use-event-filters";
 import type { Event } from "@/types/event";
 
 const makeEvent = (overrides: Partial<Event> & Pick<Event, "id" | "event_name" | "event_date">): Event => ({
@@ -120,5 +120,22 @@ describe("useEventFilters", () => {
 
     act(() => result.current.setFilters({ ...result.current.filters, date: "This Month" }));
     expect(ids(result.current.filteredEvents)).toEqual(["past", "today", "tomorrow", "weekend", "later"]);
+  });
+
+  it("ignores the date filter for the calendar view (date: 'All Upcoming')", () => {
+    const { result } = setup();
+
+    // Apply a specific date filter...
+    act(() => result.current.setFilters({ ...result.current.filters, date: "Today" }));
+    expect(ids(result.current.filteredEvents)).toEqual(["today"]);
+
+    // ...but the calendar-equivalent filter forces date to 'All Upcoming', so
+    // the calendar toggle isn't constrained by the date wheel above it.
+    const calendarEvents = filterEvents(
+      events,
+      { ...result.current.filters, date: "All Upcoming" },
+      "",
+    );
+    expect(ids(calendarEvents)).toEqual(["today", "tomorrow", "weekend", "later", "next-month"]);
   });
 });
