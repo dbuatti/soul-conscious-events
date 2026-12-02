@@ -12,7 +12,7 @@ import { format, parseISO } from 'date-fns';
 import { eventFormSchema, EventFormValues } from '@/lib/schemas';
 import { ensureProtocol, parseOrganiserContact } from '@/utils/booking';
 import { decodeHtmlEntities, rehostImageToStorage } from '@/utils/image-url';
-import { scoreRelevance } from '../../supabase/functions/_shared/relevance.ts';
+
 import { uploadEventImage } from '@/lib/event-image-upload';
 import SEO from '@/components/SEO';
 import PageHeader from '@/components/v2/PageHeader';
@@ -217,12 +217,11 @@ const SubmitEvent = () => {
 
       const recurringPattern = values.recurringPattern === 'NONE' ? null : values.recurringPattern;
 
-      // Hand-submitted events normally go live immediately. Clearly off-topic
-      // ones wait for a human instead of quietly publishing; the site owner's
-      // own listings are exempt (a participatory choir, for example, matches
-      // the importer's "choir" rule but is exactly what this site is for).
-      const relevance = scoreRelevance(values.eventName, values.description, values.specialNotes);
-      const approvalStatus = !isAdmin && relevance === 'off-topic' ? 'pending' : 'approved';
+      // All hand-submitted events go to the review inbox first, regardless of
+      // relevance, so nothing appears on the public site until an admin approves
+      // it. (Imported events are already pending.) The site owner's own listings
+      // are the one exception: they go live immediately.
+      const approvalStatus = isAdmin ? 'approved' : 'pending';
 
       const { error } = await supabase.from('events').insert([{
         event_name: values.eventName,
