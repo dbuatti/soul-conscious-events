@@ -111,7 +111,17 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
             Featured
           </h2>
         </div>
-        {featured.length > 1 && <span className="text-xs text-muted-foreground">Swipe for more</span>}
+        <div className="flex items-center gap-3">
+          <a
+            href="https://buymeacoffee.com/danielebuatti"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#FCE8A6] text-[#2B2118] px-3 py-1 text-xs font-bold hover:brightness-95 transition"
+          >
+            ☕ Get featured
+          </a>
+          {featured.length > 1 && <span className="text-xs text-muted-foreground">Swipe for more</span>}
+        </div>
       </div>
 
       {/* Swipeable horizontal carousel with scroll snap */}
@@ -198,6 +208,46 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
               </article>
             );
           })}
+
+          {/* Final slide: always last in the carousel */}
+          <div className="relative flex-shrink-0 basis-full w-full snap-start rounded-[1.25rem] overflow-hidden bg-[#FCE8A6] ring-2 ring-[#2B2118]/40">
+            <div className="h-full flex flex-col items-center justify-center text-center gap-3 p-6 sm:p-8 py-10 font-sans">
+              <span className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#2B2118]" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="w-8 h-8" fill="none" stroke="#FCE8A6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" />
+                  <path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" />
+                  <path d="M8 2.5c0 1-1 1.2-1 2.2M12 2.5c0 1-1 1.2-1 2.2" stroke="#FCE8A6" />
+                </svg>
+              </span>
+              <h3 className="font-sans text-2xl sm:text-3xl font-extrabold tracking-tight text-[#2B2118] leading-tight">
+                Want your event featured?
+              </h3>
+              <p className="text-sm sm:text-base font-medium text-[#2B2118]/70 max-w-md">
+                SoulFlow is a little community project. Buy me a coffee to support it,
+                then DM <a href="https://www.instagram.com/soulflowau" target="_blank" rel="noreferrer" className="font-bold text-[#2B2118] underline decoration-2 underline-offset-2">@soulflowau</a> with
+                your event link and we&rsquo;ll pop it up here.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mt-1">
+                <a
+                  href="https://buymeacoffee.com/danielebuatti"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex hover:scale-[1.03] active:scale-[0.98] transition-transform"
+                  aria-label="Buy me a coffee"
+                >
+                  <img src="/bmc-button.png" alt="Buy me a coffee" className="h-11 w-auto" />
+                </a>
+                <a
+                  href="https://www.instagram.com/soulflowau"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/85 text-[#2B2118] px-5 h-11 text-sm font-bold ring-2 ring-[#2B2118]/25 hover:scale-[1.03] active:scale-[0.98] transition-transform"
+                >
+                  DM @soulflowau
+                </a>
+              </div>
+            </div>
+          </div>
       </div>
     </section>
   );
