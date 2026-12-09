@@ -10,7 +10,9 @@
     <meta name="apple-mobile-web-app-title" content="SoulFlow" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/png" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.ico" sizes="any" />
+    <link rel="mask-icon" href="/favicon.svg" color="#B34629" />
     <link rel="apple-touch-icon" href="/soulflow-logo.png" />
     <link rel="canonical" href="https://soulflowau.vercel.app/" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -52,6 +54,24 @@
 
   <body>
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>SoulFlow — conscious events across Australia</h1>
+        <p>SoulFlow is a free community guide to sound baths, breathwork, ecstatic dance, kirtan, meditation, yoga, circles and workshops across Australia.</p>
+        <nav>
+          <a href="/melbourne">Melbourne events</a> ·
+          <a href="/sydney">Sydney events</a> ·
+          <a href="/brisbane">Brisbane events</a> ·
+          <a href="/perth">Perth events</a> ·
+          <a href="/adelaide">Adelaide events</a> ·
+          <a href="/hobart">Hobart events</a> ·
+          <a href="/canberra">Canberra events</a> ·
+          <a href="/darwin">Darwin events</a> ·
+          <a href="/map">Event map</a> ·
+          <a href="/submit-event">List your event</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       // Register service worker for PWA offline support

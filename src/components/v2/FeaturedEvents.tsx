@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { format, parseISO, isToday } from 'date-fns';
-import { Play, MapPin, Clock } from 'lucide-react';
+import { MapPin, Clock } from 'lucide-react';
 import { Event } from '@/types/event';
 import { ResilientImage } from '@/components/v2/ResilientImage';
 import { cn } from '@/lib/utils';
@@ -28,6 +28,69 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
   // The caller picks and orders the events (see EventsListV2); partner
   // events (HeartBeats, Cosmic Mass) are all shown, never capped.
   const featured = events;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+
+  // Eyedrop each card image's dominant colour and use it for the card
+  // border/glow, so the frame matches the artwork. Falls back silently
+  // (the default ring) when the image is cross-origin tainted or fails.
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root) return;
+    let cancelled = false;
+    root.querySelectorAll<HTMLElement>('[data-featured-card]').forEach((card) => {
+      const url = card.dataset.imageUrl;
+      if (!url) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (cancelled) return;
+        try {
+          const c = document.createElement('canvas');
+          c.width = 24; c.height = 24;
+          const ctx = c.getContext('2d');
+          if (!ctx) return;
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const { data } = ctx.getImageData(0, 0, 24, 24);
+          const buckets = new Map<string, { n: number; r: number; g: number; b: number }>();
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            if (mx < 40 || mn > 215) continue; // skip near-black / near-white
+            const k = `${r >> 5},${g >> 5},${b >> 5}`;
+            const cur = buckets.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
+            cur.n++; cur.r += r; cur.g += g; cur.b += b;
+            buckets.set(k, cur);
+          }
+          let best: { n: number; r: number; g: number; b: number } | null = null;
+          buckets.forEach((v) => { if (!best || v.n > best.n) best = v; });
+          if (!best) return;
+          const { n, r, g, b } = best as { n: number; r: number; g: number; b: number };
+          const col = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
+          card.style.boxShadow = `0 0 0 2px ${col}, 0 10px 34px ${col}59`;
+        } catch { /* tainted canvas: keep default ring */ }
+      };
+      img.src = url;
+    });
+    return () => { cancelled = true; };
+  }, [featured]);
+
+  // Auto-advance to the next card every few seconds, looping back to the
+  // start at the end. Pauses while hovered or touched so swiping wins.
+  useEffect(() => {
+    if (featured.length < 2 || paused) return;
+    const timer = setInterval(() => {
+      const el = scrollRef.current;
+      if (!el) return;
+      const card = el.querySelector<HTMLElement>('[data-featured-card]');
+      const row = el.querySelector<HTMLElement>('[data-scroll-container]');
+      const gap = row ? parseFloat(getComputedStyle(row).gap) || 0 : 0;
+      const step = card ? card.offsetWidth + gap : el.clientWidth;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [featured.length, paused]);
 
   if (featured.length === 0) return null;
 
@@ -44,9 +107,16 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
       </div>
 
       {/* Swipeable horizontal carousel with scroll snap */}
-      <div className="group relative overflow-x-auto scroll-snap-x -mx-4 sm:-mx-6 pb-2 no-scrollbar touch-scroll">
+      <div
+        ref={scrollRef}
+        className="group relative overflow-x-auto scroll-snap-x py-4 px-1 -mx-1 no-scrollbar touch-scroll"
+        onPointerEnter={() => setPaused(true)}
+        onPointerLeave={() => setPaused(false)}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+      >
         <div
-          className="flex gap-4 sm:gap-6 px-4 sm:px-6 scroll-snap-items"
+          className="flex gap-4 sm:gap-6 scroll-snap-items"
           data-scroll-container
         >
           {featured.map((event) => {
@@ -57,8 +127,10 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
             return (
               <article
                 key={event.id}
+                data-featured-card
+                data-image-url={event.image_url || undefined}
                 className={cn(
-                  'relative flex-shrink-0 w-[280px] sm:w-[340px] rounded-[1.25rem] overflow-hidden shadow-[0_12px_24px_-8px_rgba(0,0,0,0.12)] group scroll-snap-start',
+                  'relative flex-shrink-0 basis-full w-full rounded-[1.25rem] overflow-hidden group scroll-snap-start cursor-pointer ring-1 ring-border shadow-sm',
                   isEventToday && 'ring-3 ring-primary/20'
                 )}
                 onClick={() => onViewDetails(event)}
@@ -66,12 +138,12 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
                 tabIndex={0}
                 aria-label={`View details: ${event.event_name}`}
               >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-secondary group-hover:scale-[1.02] transition-transform duration-500">
+                <div className="relative w-full h-[160px] sm:h-[200px] overflow-hidden bg-secondary">
                   <ResilientImage
                     src={event.image_url || undefined}
                     alt={event.event_name}
-                    className="w-full h-full object-cover"
-                    sizes="(max-width: 640px) 280px, 340px"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                    sizes="(max-width: 1280px) 100vw, 1280px"
                   />
 
                   <div className="absolute inset-0 bg-gradient-to-t from-foreground/25 via-transparent to-transparent" />
@@ -113,26 +185,12 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
                     <span>{event.event_time || 'Time TBC'}</span>
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between">
-                    <button
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
-                    >
-                      <Play className="h-4 w-4" />
-                      <span>View details</span>
-                    </button>
-                  </div>
                 </div>
               </article>
             );
           })}
         </div>
 
-        {/* Scroll hint: always visible on touch, hover-revealed on desktop */}
-        {featured.length > 1 && (
-          <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background/90 to-transparent flex items-center justify-center pointer-events-none opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Scroll to see more →</span>
-          </div>
-        )}
       </div>
     </section>
   );
