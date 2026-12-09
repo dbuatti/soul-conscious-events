@@ -32,15 +32,15 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
   if (featured.length === 0) return null;
 
   return (
-    <section className="mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex items-center justify-between mb-6">
+    <section className="mb-6 animate-in fade-in slide-in-from-bottom-4 duration-700" aria-label="Featured events">
+      <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className="w-2 h-8 rounded-full bg-primary" />
           <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-foreground tracking-tight">
-            Also on this week
+            Featured
           </h2>
         </div>
-        <span className="text-xs text-muted-foreground">Swipe for more</span>
+        {featured.length > 1 && <span className="text-xs text-muted-foreground">Swipe for more</span>}
       </div>
 
       {/* Swipeable horizontal carousel with scroll snap */}
@@ -128,9 +128,11 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
         </div>
 
         {/* Scroll hint: always visible on touch, hover-revealed on desktop */}
-        <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background/90 to-transparent flex items-center justify-center pointer-events-none opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Scroll to see more →</span>
-        </div>
+        {featured.length > 1 && (
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-background/90 to-transparent flex items-center justify-center pointer-events-none opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Scroll to see more →</span>
+          </div>
+        )}
       </div>
     </section>
   );

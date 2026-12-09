@@ -346,6 +346,10 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
         />
       </div>
 
+      {!loading && !eventsQuery.isError && featuredEvents.length > 0 && (
+        <FeaturedEvents events={featuredEvents} onViewDetails={handleViewDetails} />
+      )}
+
       <div className="mb-3 py-2 border-b border-border/40">
         <DateWheel
           value={filters.date === 'All Upcoming' ? 'all' : filters.date}
@@ -396,12 +400,6 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
                 <NoSearchResultsEmptyState />
               ) : (
                 <NoEventsEmptyState />
-              )}
-
-              {featuredEvents.length > 0 && (
-                <div className="mt-14">
-                  <FeaturedEvents events={featuredEvents} onViewDetails={handleViewDetails} />
-                </div>
               )}
 
               {hasMore && displayedEvents.length > 0 && (
