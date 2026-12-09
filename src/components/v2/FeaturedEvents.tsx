@@ -31,9 +31,9 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
 
-  // Eyedrop each card image's dominant colour and use it for the card
-  // border/glow, so the frame matches the artwork. Falls back silently
-  // (the default ring) when the image is cross-origin tainted or fails.
+  // Eyedrop each card image's dominant colour for its border line
+  // (Cosmic Mass reads gold, HeartBeats purple). Border only - no glow.
+  // Falls back to the default primary ring when sampling fails.
   useEffect(() => {
     const root = scrollRef.current;
     if (!root) return;
@@ -47,16 +47,16 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
         if (cancelled) return;
         try {
           const c = document.createElement('canvas');
-          c.width = 24; c.height = 24;
+          c.width = 48; c.height = 48;
           const ctx = c.getContext('2d');
           if (!ctx) return;
-          ctx.drawImage(img, 0, 0, 24, 24);
-          const { data } = ctx.getImageData(0, 0, 24, 24);
+          ctx.drawImage(img, 0, 0, 48, 48);
+          const { data } = ctx.getImageData(0, 0, 48, 48);
           const buckets = new Map<string, { n: number; r: number; g: number; b: number }>();
           for (let i = 0; i < data.length; i += 4) {
             const r = data[i], g = data[i + 1], b = data[i + 2];
             const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-            if (mx < 40 || mn > 215) continue; // skip near-black / near-white
+            if (mx < 100 || mn > 215 || mx - mn < 35) continue; // saturated pixels only, so poster colours beat greys/blacks
             const k = `${r >> 5},${g >> 5},${b >> 5}`;
             const cur = buckets.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
             cur.n++; cur.r += r; cur.g += g; cur.b += b;
@@ -66,8 +66,8 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
           buckets.forEach((v) => { if (!best || v.n > best.n) best = v; });
           if (!best) return;
           const { n, r, g, b } = best as { n: number; r: number; g: number; b: number };
-          const col = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})`;
-          card.style.boxShadow = `0 0 0 2px ${col}, 0 10px 34px ${col}59`;
+          const rgb = `${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)}`;
+          card.style.boxShadow = `0 0 0 2px rgb(${rgb})`;
         } catch { /* tainted canvas: keep default ring */ }
       };
       img.src = url;
@@ -88,7 +88,7 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
       const step = card ? card.offsetWidth + gap : el.clientWidth;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
       el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
-    }, 4000);
+    }, 7000);
     return () => clearInterval(timer);
   }, [featured.length, paused]);
 
@@ -130,7 +130,7 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
                 data-featured-card
                 data-image-url={event.image_url || undefined}
                 className={cn(
-                  'relative flex-shrink-0 basis-full w-full rounded-[1.25rem] overflow-hidden group scroll-snap-start cursor-pointer ring-1 ring-border shadow-sm',
+                  'relative flex-shrink-0 basis-full w-full rounded-[1.25rem] overflow-hidden group scroll-snap-start cursor-pointer ring-2 ring-primary/80',
                   isEventToday && 'ring-3 ring-primary/20'
                 )}
                 onClick={() => onViewDetails(event)}
