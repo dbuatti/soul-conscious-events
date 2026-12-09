@@ -131,7 +131,7 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
       <div
         ref={scrollRef}
         data-scroll-container
-        className="group relative flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory py-4 px-1 -mx-1 no-scrollbar touch-scroll"
+        className="group relative flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory p-3 scroll-p-3 no-scrollbar touch-scroll"
         onPointerEnter={() => setPaused(true)}
         onPointerLeave={() => setPaused(false)}
         onTouchStart={() => setPaused(true)}
