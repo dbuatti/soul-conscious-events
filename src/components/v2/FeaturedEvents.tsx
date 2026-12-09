@@ -115,18 +115,18 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
       </div>
 
       {/* Swipeable horizontal carousel with scroll snap */}
+      {/* Cards are DIRECT children of the scroller so scroll-snap engages:
+          mandatory snap locks the next card in once swiped past halfway,
+          and native momentum carries flicks. */}
       <div
         ref={scrollRef}
-        className="group relative overflow-x-auto scroll-snap-x py-4 px-1 -mx-1 no-scrollbar touch-scroll"
+        data-scroll-container
+        className="group relative flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory py-4 px-1 -mx-1 no-scrollbar touch-scroll"
         onPointerEnter={() => setPaused(true)}
         onPointerLeave={() => setPaused(false)}
         onTouchStart={() => setPaused(true)}
         onTouchEnd={() => setPaused(false)}
       >
-        <div
-          className="flex gap-4 sm:gap-6 scroll-snap-items"
-          data-scroll-container
-        >
           {featured.map((event) => {
             const eventDate = parseISO(event.event_date);
             const badgeColor = categoryColours[event.event_type || 'Other'] ?? categoryColours.Other;
@@ -139,7 +139,7 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
                 data-image-url={event.image_url || undefined}
                 style={partnerBorderColour(event.event_name) ? { boxShadow: `0 0 0 2px ${partnerBorderColour(event.event_name)}` } : undefined}
                 className={cn(
-                  'relative flex-shrink-0 basis-full w-full rounded-[1.25rem] overflow-hidden group scroll-snap-start cursor-pointer ring-2 ring-primary/80',
+                  'relative flex-shrink-0 basis-full w-full rounded-[1.25rem] overflow-hidden group snap-start cursor-pointer ring-2 ring-primary/80',
                   isEventToday && 'ring-3 ring-primary/20'
                 )}
                 onClick={() => onViewDetails(event)}
@@ -198,8 +198,6 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
               </article>
             );
           })}
-        </div>
-
       </div>
     </section>
   );
