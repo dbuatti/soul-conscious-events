@@ -103,9 +103,26 @@ const OFF_TOPIC_TERMS = [
  * event as 'unsure' so a human decides. Only an event with off-topic signals
  * and no on-topic signal at all is called off-topic.
  */
+/**
+ * Partner organisers whose events always publish. HeartBeats is a SoulFlow
+ * collaborator (see /about), so any listing naming them -- as organiser,
+ * in the title, or in the description -- is on-topic by definition, even
+ * when the format words ("concert", "DJ", "live") would otherwise bury it
+ * as off-topic. Matched on the plural/handle forms only, so a generic
+ * "heartbeat drumming" workshop is still judged on its own merits.
+ */
+const TRUSTED_ORGANISER_TERMS = [
+  /heart\s?-?\s?beats/i,
+  /heartbeatslive/i,
+];
+
+export const isTrustedOrganiser = (...texts: (string | null | undefined)[]): boolean =>
+  TRUSTED_ORGANISER_TERMS.some((re) => texts.filter(Boolean).some((t) => re.test(t ?? '')));
+
 export const scoreRelevance = (...texts: (string | null | undefined)[]): Relevance => {
   const text = texts.filter(Boolean).join(' \n ');
   if (!text) return 'unsure';
+  if (isTrustedOrganiser(text)) return 'on-topic';
   if (ON_TOPIC_TERMS.some((re) => re.test(text))) return 'on-topic';
   if (OFF_TOPIC_TERMS.some((re) => re.test(text))) return 'off-topic';
   // Kept as an explicit branch so the demotion is visible to the next reader.

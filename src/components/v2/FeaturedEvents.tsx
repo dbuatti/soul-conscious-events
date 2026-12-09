@@ -25,8 +25,9 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
   events,
   onViewDetails,
 }) => {
-  // The caller picks and orders the events (see EventsListV2).
-  const featured = events.slice(0, 3);
+  // The caller picks and orders the events (see EventsListV2); partner
+  // events (HeartBeats, Cosmic Mass) are all shown, never capped.
+  const featured = events;
 
   if (featured.length === 0) return null;
 

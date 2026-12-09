@@ -29,6 +29,7 @@ import DateWheel from '@/components/v2/DateWheel';
 import StateChips from '@/components/v2/StateChips';
 import { useSession } from '@/components/SessionContextProvider';
 import { expandRecurringEvents, getBaseEventId } from '@/utils/event-utils';
+import { isPartnerFeatured } from '@/utils/featured';
 import { logSearch, logUiAction } from '@/lib/analytics';
 import { filterEvents, useEventFilters } from '@/hooks/use-event-filters';
 import { useDeleteEvent, useEvents } from '@/hooks/use-events';
@@ -253,27 +254,39 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
   // Featured events: a discovery strip of events in the coming week that are
   // NOT already on screen, with an image, one per category where possible so
   // the strip shows range instead of repeating the first cards of the list.
+  // Partner events (HeartBeats, Cosmic Mass) always lead the strip and are
+  // all included, even when already on screen or beyond this week.
   const featuredEvents = useMemo(() => {
     const shown = new Set(displayedEvents.map((e) => getBaseEventId(e.id)));
     const weekOut = addDays(startOfToday(), 8);
+    // Partners come from the unfiltered-by-date set, so they feature even
+    // when the date wheel is sitting on Today and they fall on a later day.
+    const partnerSeen = new Set<string>();
+    const partners = calendarEvents.filter((e) => {
+      if (!isPartnerFeatured(e)) return false;
+      const base = getBaseEventId(e.id);
+      if (partnerSeen.has(base)) return false;
+      partnerSeen.add(base);
+      return true;
+    });
     const candidates = listSource.filter(
-      (e) => e.image_url && !shown.has(getBaseEventId(e.id)) && parseISO(e.event_date) < weekOut,
+      (e) => e.image_url && !shown.has(getBaseEventId(e.id)) && parseISO(e.event_date) < weekOut && !isPartnerFeatured(e),
     );
-    const picks: Event[] = [];
+    const picks: Event[] = [...partners];
     const seenTypes = new Set<string>();
     for (const e of candidates) {
+      if (picks.length >= 3) break;
       const type = e.event_type || 'Other';
       if (seenTypes.has(type)) continue;
       seenTypes.add(type);
       picks.push(e);
-      if (picks.length === 3) return picks;
     }
     for (const e of candidates) {
-      if (picks.length === 3) break;
+      if (picks.length >= 3) break;
       if (!picks.includes(e)) picks.push(e);
     }
     return picks;
-  }, [listSource, displayedEvents]);
+  }, [listSource, displayedEvents, calendarEvents]);
 
   const nextWeekCount = useMemo(() => {
     const today = startOfToday();
@@ -385,7 +398,7 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
                 <NoEventsEmptyState />
               )}
 
-              {displayedEvents.length > 0 && featuredEvents.length > 0 && (
+              {featuredEvents.length > 0 && (
                 <div className="mt-14">
                   <FeaturedEvents events={featuredEvents} onViewDetails={handleViewDetails} />
                 </div>

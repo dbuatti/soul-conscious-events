@@ -28,7 +28,20 @@ describe("useEventFilters", () => {
     vi.useRealTimers();
   });
 
-  const setup = () => renderHook(() => useEventFilters(events));
+  // Most tests exercise filters beyond the date, so they opt out of the
+  // Today default explicitly; the default itself has its own test below.
+  const setup = () => {
+    const hook = renderHook(() => useEventFilters(events));
+    act(() => hook.result.current.setFilters({ ...hook.result.current.filters, date: "All Upcoming" }));
+    return hook;
+  };
+
+  it("defaults to today", () => {
+    const { result } = renderHook(() => useEventFilters(events));
+
+    expect(result.current.filters.date).toBe("2026-01-15");
+    expect(ids(result.current.filteredEvents)).toEqual(["today"]);
+  });
 
   it("excludes past events by default", () => {
     const { result } = setup();
@@ -43,6 +56,9 @@ describe("useEventFilters", () => {
       { initialProps: { state: "VIC" as string | null } },
     );
 
+    // Today + VIC has no events; clearing the date shows tomorrow's VIC event.
+    expect(ids(result.current.filteredEvents)).toEqual([]);
+    act(() => result.current.setFilters({ ...result.current.filters, date: "All Upcoming" }));
     expect(ids(result.current.filteredEvents)).toEqual(["tomorrow"]);
 
     rerender({ state: null });
@@ -67,6 +83,7 @@ describe("useEventFilters", () => {
       makeEvent({ id: "title", event_name: "Sound Bath", event_date: "2026-01-19" }),
     ];
     const { result } = renderHook(() => useEventFilters(local));
+    act(() => result.current.setFilters({ ...result.current.filters, date: "All Upcoming" }));
 
     act(() => result.current.setSearchTerm("sound"));
     expect(ids(result.current.filteredEvents)).toEqual(["title", "venue", "address", "description"]);

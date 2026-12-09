@@ -550,6 +550,17 @@ Deno.test('relevance reads the description, not just the title', () => {
   assert.equal(scoreRelevance('Main Stage', 'Three live bands performing. A DJ set closes the night.'), 'off-topic');
 });
 
+Deno.test('trusted partner organisers always publish', () => {
+  // HeartBeats events must go live even when live-music/DJ wording would
+  // otherwise score off-topic, wherever the name appears.
+  assert.equal(approvalFor(scoreRelevance('HeartBeats Live: DJ and live bands night')), 'approved');
+  assert.equal(scoreRelevance('Cosmic Mass II', 'A collaboration between HeartBeats and Lala Witika.'), 'on-topic');
+  assert.equal(scoreRelevance('Summer Gathering', null, 'heartbeatslive111@gmail.com'), 'on-topic');
+  assert.equal(scoreRelevance('Heart Beats Drumming Circle'), 'on-topic');
+  // A generic singular "heartbeat" is not the partner organiser.
+  assert.notEqual(scoreRelevance('Heartbeat Drumming'), 'on-topic');
+});
+
 Deno.test('imported events carry a relevance verdict', () => {
   const html = `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',

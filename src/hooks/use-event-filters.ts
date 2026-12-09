@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { parseISO, isToday, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays, isSameDay } from 'date-fns';
+import { parseISO, isToday, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays, isSameDay, format, startOfToday } from 'date-fns';
 import { Event } from '@/types/event';
 import { FilterDropdownsV2Props } from '@/components/v2/FilterDropdownsV2';
 
@@ -130,7 +130,9 @@ export const useEventFilters = (
   const preferredState = stateOverride || defaultState;
   const [internalSearchTerm, setInternalSearchTerm] = useState('');
   const [filters, setFilters] = useState<FilterDropdownsV2Props['currentFilters']>({
-    date: 'All Upcoming',
+    // Today is the default chip: visitors land on what's on right now.
+    // "All" in the date wheel clears back to every upcoming event.
+    date: format(startOfToday(), 'yyyy-MM-dd'),
     category: [],
     venue: [],
     price: [],
