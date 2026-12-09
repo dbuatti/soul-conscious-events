@@ -21,6 +21,13 @@ const categoryColours: Record<string, string> = {
   Other: '#B34629',
 };
 
+/** Pinned border colours for partner events (eyedrop is a fallback for others). */
+const partnerBorderColour = (name: string): string | undefined => {
+  if (/heart\s?-?\s?beats/i.test(name)) return 'rgb(137,80,168)';
+  if (/cosmic\s+mass/i.test(name)) return 'rgb(201,162,84)';
+  return undefined;
+};
+
 const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
   events,
   onViewDetails,
@@ -39,6 +46,7 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
     if (!root) return;
     let cancelled = false;
     root.querySelectorAll<HTMLElement>('[data-featured-card]').forEach((card) => {
+      if (partnerBorderColour(card.getAttribute('aria-label') ?? '')) return; // pinned colours win
       const url = card.dataset.imageUrl;
       if (!url) return;
       const img = new Image();
@@ -129,6 +137,7 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
                 key={event.id}
                 data-featured-card
                 data-image-url={event.image_url || undefined}
+                style={partnerBorderColour(event.event_name) ? { boxShadow: `0 0 0 2px ${partnerBorderColour(event.event_name)}` } : undefined}
                 className={cn(
                   'relative flex-shrink-0 basis-full w-full rounded-[1.25rem] overflow-hidden group scroll-snap-start cursor-pointer ring-2 ring-primary/80',
                   isEventToday && 'ring-3 ring-primary/20'
