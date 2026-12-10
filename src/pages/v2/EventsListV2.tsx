@@ -29,7 +29,7 @@ import DateWheel from '@/components/v2/DateWheel';
 import StateChips from '@/components/v2/StateChips';
 import { useSession } from '@/components/SessionContextProvider';
 import { expandRecurringEvents, getBaseEventId } from '@/utils/event-utils';
-import { isPartnerFeatured } from '@/utils/featured';
+import { dedupeFeaturedEvents, isFeaturedEvent } from '@/utils/featured';
 import { logSearch, logUiAction } from '@/lib/analytics';
 import { filterEvents, useEventFilters } from '@/hooks/use-event-filters';
 import { useDeleteEvent, useEvents } from '@/hooks/use-events';
@@ -251,20 +251,15 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
 
   const comingUp = useMemo(() => listSource.slice(0, 3), [listSource]);
 
-  // Featured events: partner events only (HeartBeats, Cosmic Mass). Sourced
-  // from the unfiltered-by-date set, so they feature even when the date
-  // wheel is sitting on Today and they fall on a later day. No other events
-  // are featured; when there are no partner events the strip is hidden.
-  const featuredEvents = useMemo(() => {
-    const seen = new Set<string>();
-    return calendarEvents.filter((e) => {
-      if (!isPartnerFeatured(e)) return false;
-      const base = getBaseEventId(e.id);
-      if (seen.has(base)) return false;
-      seen.add(base);
-      return true;
-    });
-  }, [calendarEvents]);
+  // Featured events: partner events (HeartBeats, Cosmic Mass) plus Piano by
+  // Heart. Sourced from the unfiltered-by-date set, so they feature even
+  // when the date wheel is sitting on Today and they fall on a later day.
+  // No other events are featured; when there are no featured events the
+  // strip is hidden.
+  const featuredEvents = useMemo(
+    () => dedupeFeaturedEvents(calendarEvents.filter((e) => isFeaturedEvent(e))),
+    [calendarEvents],
+  );
 
   const nextWeekCount = useMemo(() => {
     const today = startOfToday();
