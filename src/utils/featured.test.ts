@@ -10,6 +10,16 @@ describe('isFeaturedEvent', () => {
     expect(isFeaturedEvent({ event_name: 'Summer Gathering', description: null, organizer_contact: 'heartbeatslive111@gmail.com' })).toBe(true);
   });
 
+  it('features the one-off Buy Me a Coffee listing by event ID only', () => {
+    const cara13Dec = { id: '6bdb31b0-7ddb-444c-ac9a-48be7a388567', event_name: "Sound Bath: 'Be Like Water'", description: null, organizer_contact: '@embodied_abundance_with_cara ' };
+    expect(isFeaturedEvent(cara13Dec)).toBe(true);
+    // Recurring-instance synthetic IDs resolve to the same base listing.
+    expect(isFeaturedEvent({ ...cara13Dec, id: '6bdb31b0-7ddb-444c-ac9a-48be7a388567-20261213' })).toBe(true);
+    // Her other listing (same name/organiser, different ID) is not featured.
+    expect(isFeaturedEvent({ ...cara13Dec, id: '0d1100f5-78d6-4983-a747-950b98e4d506' })).toBe(false);
+    expect(isFeaturedEvent({ event_name: "Sound Bath: 'Be Like Water'", description: null, organizer_contact: '@embodied_abundance_with_cara ' })).toBe(false);
+  });
+
   it('ignores unrelated events and generic heartbeat or piano wording', () => {
     expect(isFeaturedEvent({ event_name: 'Sunrise Yoga', description: '_gentle flow_', organizer_contact: 'Studio' })).toBe(false);
     expect(isFeaturedEvent({ event_name: 'Heartbeat Drumming Circle', description: null, organizer_contact: null })).toBe(false);

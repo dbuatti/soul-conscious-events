@@ -9,11 +9,23 @@ import { getBaseEventId } from './event-utils';
  */
 const FEATURED_TERMS = [/heart\s?-?\s?beats/i, /heartbeatslive/i, /cosmic\s+mass/i, /piano\s+by\s+heart/i];
 
+/**
+ * One-off featured listings (e.g. bought via Buy Me a Coffee), by base
+ * event ID. Unlike the partner terms above these feature a single
+ * listing only, so other events by the same organiser don't get in.
+ * They drop out of the carousel automatically once the event passes,
+ * because the caller only passes upcoming events.
+ * - Cara Dinley (Embodied Abundance): Sound Bath 'Be Like Water', 2026-12-13
+ */
+const FEATURED_EVENT_IDS = new Set(['6bdb31b0-7ddb-444c-ac9a-48be7a388567']);
+
 export const isFeaturedEvent = (event: {
+  id?: string;
   event_name: string;
   description?: string | null;
   organizer_contact?: string | null;
 }): boolean =>
+  FEATURED_EVENT_IDS.has(getBaseEventId(event.id ?? '')) ||
   FEATURED_TERMS.some((re) =>
     [event.event_name, event.description, event.organizer_contact].some((t) => t && re.test(t)),
   );

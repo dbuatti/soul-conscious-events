@@ -252,10 +252,10 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
   const comingUp = useMemo(() => listSource.slice(0, 3), [listSource]);
 
   // Featured events: partner events (HeartBeats, Cosmic Mass) plus Piano by
-  // Heart. Sourced from the unfiltered-by-date set, so they feature even
-  // when the date wheel is sitting on Today and they fall on a later day.
-  // No other events are featured; when there are no featured events the
-  // strip is hidden.
+  // Heart, and any one-off listings in FEATURED_EVENT_IDS (see
+  // utils/featured). Sourced from the unfiltered-by-date set, so they feature
+  // even when the date wheel is sitting on Today and they fall on a later day.
+  // When there are no featured events the strip is hidden.
   const featuredEvents = useMemo(
     () => dedupeFeaturedEvents(calendarEvents.filter((e) => isFeaturedEvent(e))),
     [calendarEvents],
