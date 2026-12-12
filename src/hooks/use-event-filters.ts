@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { parseISO, isToday, isPast, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays, isSameDay, format, startOfToday } from 'date-fns';
 import { Event } from '@/types/event';
 import { FilterDropdownsV2Props } from '@/components/v2/FilterDropdownsV2';
+import { compareEventsChronologically, sortEventsChronologically } from '@/utils/event-utils';
 
 /** Higher scores put the events the user actually named at the top. */
 const searchScore = (event: Event, term: string): number => {
@@ -112,13 +113,14 @@ export function filterEvents(
     return true;
   });
 
-  // Date order for browsing; best textual match first for a search.
+  // Chronological order for browsing (earliest first, by start time within
+  // each day); best textual match first for a search, chronological ties.
   if (searchTerm) {
     const term = searchTerm.trim().toLowerCase();
     return result.sort((a, b) =>
-      searchScore(b, term) - searchScore(a, term) || a.event_date.localeCompare(b.event_date));
+      searchScore(b, term) - searchScore(a, term) || compareEventsChronologically(a, b));
   }
-  return result;
+  return sortEventsChronologically(result);
 }
 
 export const useEventFilters = (

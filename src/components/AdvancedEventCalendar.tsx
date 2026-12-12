@@ -24,6 +24,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, CalendarDays as CalendarDaysIcon } 
 import { Skeleton } from '@/components/ui/skeleton';
 import { MonthYearPicker } from '@/components/MonthYearPicker';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { parseEventTimeMinutes } from '@/utils/event-utils';
 
 interface Event {
   id: string;
@@ -86,9 +87,9 @@ const AdvancedEventCalendar: React.FC<AdvancedEventCalendarProps> = ({
         const bIsMultiDay = b.end_date && !isSameDay(parseISO(b.event_date), parseISO(b.end_date));
         if (aIsMultiDay && !bIsMultiDay) return -1;
         if (!aIsMultiDay && bIsMultiDay) return 1;
-        const timeA = a.event_time || '';
-        const timeB = b.event_time || '';
-        if (timeA && timeB) return timeA.localeCompare(timeB);
+        const timeA = parseEventTimeMinutes(a.event_time) ?? Number.POSITIVE_INFINITY;
+        const timeB = parseEventTimeMinutes(b.event_time) ?? Number.POSITIVE_INFINITY;
+        if (timeA !== timeB) return timeA - timeB;
         return a.event_name.localeCompare(b.event_name);
       });
   };

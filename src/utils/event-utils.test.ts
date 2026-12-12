@@ -9,6 +9,8 @@ import {
   getGoogleCalendarUrl,
   groupEventsByTimeBucket,
   isValidEventId,
+  parseEventTimeMinutes,
+  sortEventsChronologically,
 } from "./event-utils";
 import type { Event } from "@/types/event";
 
@@ -47,6 +49,32 @@ describe("isValidEventId", () => {
 
   it("rejects an id that is too short", () => {
     expect(isValidEventId("abc")).toBe(false);
+  });
+});
+
+describe("parseEventTimeMinutes", () => {
+  it("reads the start of ranges and am/pm variants", () => {
+    expect(parseEventTimeMinutes("7:00pm – 8:30pm")).toBe(19 * 60);
+    expect(parseEventTimeMinutes("10:30 AM")).toBe(10 * 60 + 30);
+    expect(parseEventTimeMinutes("12:00am")).toBe(0);
+    expect(parseEventTimeMinutes("12:30pm")).toBe(12 * 60 + 30);
+    expect(parseEventTimeMinutes("18:00")).toBe(18 * 60);
+  });
+
+  it("returns null when no time can be read", () => {
+    expect(parseEventTimeMinutes(undefined)).toBeNull();
+    expect(parseEventTimeMinutes("Time TBC")).toBeNull();
+  });
+});
+
+describe("sortEventsChronologically", () => {
+  it("orders by date, then start time within the day, untimed last", () => {
+    const evening = makeEvent({ id: OTHER_ID, event_name: "Evening", event_time: "7:00pm" });
+    const morning = makeEvent({ event_name: "Morning", event_time: "9:00am" });
+    const untimed = makeEvent({ id: "750e8400-e29b-41d4-a716-446655440002", event_name: "Untimed" });
+    const nextDay = makeEvent({ id: "850e8400-e29b-41d4-a716-446655440003", event_name: "Next day", event_date: "2026-01-16", event_time: "6:00am" });
+    expect(sortEventsChronologically([evening, nextDay, untimed, morning]).map((e) => e.event_name))
+      .toEqual(["Morning", "Evening", "Untimed", "Next day"]);
   });
 });
 

@@ -67,6 +67,42 @@ export const generateRecurringInstances = (event: Event): Event[] => {
 };
 
 /**
+ * Minutes-from-midnight for the start of a free-text event_time
+ * ("7:00pm – 8:30pm", "10:30 AM", "18:00", "7pm"), or null when no time can
+ * be read. Only the first time in the string counts (the start).
+ */
+export const parseEventTimeMinutes = (time?: string | null): number | null => {
+  if (!time) return null;
+  const match = time.match(/(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?/i);
+  if (!match) return null;
+  let hour = parseInt(match[1], 10);
+  const minute = match[2] ? parseInt(match[2], 10) : 0;
+  if (minute > 59) return null;
+  const meridiem = match[3]?.toLowerCase().replace(/\./g, '');
+  if (meridiem === 'pm' && hour < 12) hour += 12;
+  else if (meridiem === 'am' && hour === 12) hour = 0;
+  else if (!meridiem && hour > 23) return null;
+  return hour * 60 + minute;
+};
+
+/**
+ * Earliest-first ordering: by date, then by start time within the day.
+ * Untimed events ("Time TBC") sort after timed ones on the same day;
+ * remaining ties break alphabetically by name for a stable order.
+ */
+export const compareEventsChronologically = (a: Event, b: Event): number => {
+  const dateDiff = parseISO(a.event_date).getTime() - parseISO(b.event_date).getTime();
+  if (dateDiff !== 0) return dateDiff;
+  const timeA = parseEventTimeMinutes(a.event_time) ?? Number.POSITIVE_INFINITY;
+  const timeB = parseEventTimeMinutes(b.event_time) ?? Number.POSITIVE_INFINITY;
+  if (timeA !== timeB) return timeA - timeB;
+  return a.event_name.localeCompare(b.event_name);
+};
+
+export const sortEventsChronologically = (events: Event[]): Event[] =>
+  [...events].sort(compareEventsChronologically);
+
+/**
  * Expands recurring events into their upcoming instances and returns the whole
  * set sorted chronologically. Rows whose id is not a full UUID are dropped.
  */
@@ -77,7 +113,7 @@ export const expandRecurringEvents = (events: Event[]): Event[] => {
     combined.push(event);
     if (event.recurring_pattern) combined.push(...generateRecurringInstances(event));
   }
-  return combined.sort((a, b) => parseISO(a.event_date).getTime() - parseISO(b.event_date).getTime());
+  return sortEventsChronologically(combined);
 };
 
 /** Unique, alphabetically sorted venue names for the filter dropdown. */
@@ -124,7 +160,7 @@ export const groupEventsByTimeBucket = (events: Event[], today: Date = startOfTo
   };
 
   const groups: EventTimeBucket[] = [];
-  for (const event of events) {
+  for (const event of sortEventsChronologically(events)) {
     const bucket = bucketFor(parseISO(event.event_date));
     const last = groups[groups.length - 1];
     if (last && last.key === bucket.key) last.events.push(event);
