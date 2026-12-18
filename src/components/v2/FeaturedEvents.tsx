@@ -33,7 +33,8 @@ const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
   onViewDetails,
 }) => {
   // The caller picks and orders the events (see EventsListV2); featured
-  // events (HeartBeats, Cosmic Mass, Piano by Heart) are all shown, never capped.
+  // events (HeartBeats, Cosmic Mass, Piano by Heart) are all shown, with
+  // Talks on Tuesdays capped to the next five.
   const featured = events;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeFeaturedEvents, isFeaturedEvent } from './featured';
+import { dedupeFeaturedEvents, isFeaturedEvent, selectFeaturedEvents } from './featured';
 
 describe('isFeaturedEvent', () => {
   it('matches HeartBeats, Cosmic Mass and Piano by Heart listings', () => {
@@ -8,6 +8,11 @@ describe('isFeaturedEvent', () => {
     expect(isFeaturedEvent({ event_name: 'Piano by Heart', description: null, organizer_contact: null })).toBe(true);
     expect(isFeaturedEvent({ event_name: 'Summer Gathering', description: 'A collaboration between HeartBeats and Lala Witika', organizer_contact: null })).toBe(true);
     expect(isFeaturedEvent({ event_name: 'Summer Gathering', description: null, organizer_contact: 'heartbeatslive111@gmail.com' })).toBe(true);
+  });
+
+  it('matches Talks on Tuesdays listings', () => {
+    expect(isFeaturedEvent({ event_name: 'The Rise and Fall of Human-made Meat', description: 'Talks on Tuesdays: Real lectures in your favourite venues.', organizer_contact: null })).toBe(true);
+    expect(isFeaturedEvent({ event_name: 'Decoding the Social Brain', description: null, organizer_contact: 'Talks on Tuesdays' })).toBe(true);
   });
 
   it('features the one-off Buy Me a Coffee listing by event ID only', () => {
@@ -49,5 +54,36 @@ describe('dedupeFeaturedEvents', () => {
   it('keeps distinct featured events', () => {
     const piano = { id: 'b274d15c-bd0e-4290-9108-017915c9e37b', event_name: 'Piano by Heart', event_date: '2026-12-19' };
     expect(dedupeFeaturedEvents([cosmicHumanitix, piano])).toEqual([cosmicHumanitix, piano]);
+  });
+});
+
+describe('selectFeaturedEvents', () => {
+  const talks = Array.from({ length: 8 }, (_, i) => ({
+    id: `talk-${i + 1}`,
+    event_name: `Talk ${i + 1}`,
+    event_date: `2027-01-${String(i + 1).padStart(2, '0')}`,
+    description: 'Talks on Tuesdays: Real lectures in your favourite venues.',
+    organizer_contact: null,
+  }));
+  const heartbeats = {
+    id: 'hb-1',
+    event_name: 'HeartBeats Live',
+    event_date: '2026-12-20',
+    description: null,
+    organizer_contact: null,
+  };
+
+  it('caps Talks on Tuesdays to the next five upcoming while keeping other featured events', () => {
+    const selected = selectFeaturedEvents([heartbeats, ...talks]);
+    expect(selected.filter((e) => e.id === 'hb-1')).toHaveLength(1);
+    expect(selected.filter((e) => e.id.startsWith('talk-')).map((e) => e.id)).toEqual([
+      'talk-1', 'talk-2', 'talk-3', 'talk-4', 'talk-5',
+    ]);
+  });
+
+  it('does not feature unrelated events', () => {
+    expect(selectFeaturedEvents([
+      { id: 'x', event_name: 'Sunrise Yoga', event_date: '2027-01-01', description: null, organizer_contact: null },
+    ])).toEqual([]);
   });
 });

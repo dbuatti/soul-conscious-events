@@ -561,6 +561,11 @@ Deno.test('trusted partner organisers always publish', () => {
   assert.notEqual(scoreRelevance('Heartbeat Drumming'), 'on-topic');
 });
 
+Deno.test('Talks on Tuesdays lectures publish despite the word lecture', () => {
+  assert.equal(scoreRelevance('The Rise and Fall of Human-made Meat', 'A live lecture in a bar.', 'Talks on Tuesdays'), 'on-topic');
+  assert.equal(approvalFor(scoreRelevance('When Science Isn’t Enough', null, 'Talks on Tuesdays')), 'approved');
+});
+
 Deno.test('imported events carry a relevance verdict', () => {
   const html = `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',

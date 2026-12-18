@@ -29,7 +29,7 @@ import DateWheel from '@/components/v2/DateWheel';
 import StateChips from '@/components/v2/StateChips';
 import { useSession } from '@/components/SessionContextProvider';
 import { expandRecurringEvents, getBaseEventId } from '@/utils/event-utils';
-import { dedupeFeaturedEvents, isFeaturedEvent } from '@/utils/featured';
+import { selectFeaturedEvents } from '@/utils/featured';
 import { logSearch, logUiAction } from '@/lib/analytics';
 import { filterEvents, useEventFilters } from '@/hooks/use-event-filters';
 import { useDeleteEvent, useEvents } from '@/hooks/use-events';
@@ -251,13 +251,13 @@ const EventsListV2: React.FC<EventsListV2Props> = ({
 
   const comingUp = useMemo(() => listSource.slice(0, 3), [listSource]);
 
-  // Featured events: partner events (HeartBeats, Cosmic Mass) plus Piano by
-  // Heart, and any one-off listings in FEATURED_EVENT_IDS (see
-  // utils/featured). Sourced from the unfiltered-by-date set, so they feature
-  // even when the date wheel is sitting on Today and they fall on a later day.
-  // When there are no featured events the strip is hidden.
+  // Featured events: partner events (HeartBeats, Cosmic Mass), Piano by Heart,
+  // Talks on Tuesdays (capped to the next five) and any one-off listings in
+  // FEATURED_EVENT_IDS (see utils/featured). Sourced from the unfiltered-by-date
+  // set, so they feature even when the date wheel is sitting on Today and they
+  // fall on a later day. When there are no featured events the strip is hidden.
   const featuredEvents = useMemo(
-    () => dedupeFeaturedEvents(calendarEvents.filter((e) => isFeaturedEvent(e))),
+    () => selectFeaturedEvents(calendarEvents),
     [calendarEvents],
   );
 

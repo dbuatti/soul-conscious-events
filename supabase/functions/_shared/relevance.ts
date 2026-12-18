@@ -110,10 +110,15 @@ const OFF_TOPIC_TERMS = [
  * when the format words ("concert", "DJ", "live") would otherwise bury it
  * as off-topic. Matched on the plural/handle forms only, so a generic
  * "heartbeat drumming" workshop is still judged on its own merits.
+ *
+ * Talks on Tuesdays is a curated live-lecture series we deliberately carry:
+ * its events are talks, not wellness practices, so "lecture" in the copy
+ * would otherwise score them off-topic and reject them on import.
  */
 const TRUSTED_ORGANISER_TERMS = [
   /heart\s?-?\s?beats/i,
   /heartbeatslive/i,
+  /talks\s*on\s*tuesdays?/i,
 ];
 
 export const isTrustedOrganiser = (...texts: (string | null | undefined)[]): boolean =>

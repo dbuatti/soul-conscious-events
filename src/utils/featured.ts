@@ -2,12 +2,26 @@ import { getBaseEventId } from './event-utils';
 
 /**
  * Events that are always featured on the home page: partner events
- * HeartBeats (a SoulFlow collaborator) and Cosmic Mass, plus Piano by
- * Heart (Daniele's own event). Matched on the name, description or
- * organiser contact so manually submitted and imported listings are
- * both covered.
+ * HeartBeats (a SoulFlow collaborator) and Cosmic Mass, Piano by Heart
+ * (Daniele's own event), and Talks on Tuesdays (curated live-lecture series).
+ * Matched on the name, description or organiser contact so manually submitted
+ * and imported listings are both covered.
  */
-const FEATURED_TERMS = [/heart\s?-?\s?beats/i, /heartbeatslive/i, /cosmic\s+mass/i, /piano\s+by\s+heart/i];
+const TALKS_ON_TUESDAYS_PATTERN = /talks\s*on\s*tuesdays?/i;
+const FEATURED_TERMS = [
+  /heart\s?-?\s?beats/i,
+  /heartbeatslive/i,
+  /cosmic\s+mass/i,
+  /piano\s+by\s+heart/i,
+  TALKS_ON_TUESDAYS_PATTERN,
+];
+
+/**
+ * Talks on Tuesdays runs several talks a week across six cities. Featuring
+ * every listing would put ~40 cards in the home carousel and bury the other
+ * partners, so only the next five upcoming talks are featured.
+ */
+const TALKS_ON_TUESDAYS_FEATURED_LIMIT = 5;
 
 /**
  * One-off featured listings (e.g. bought via Buy Me a Coffee), by base
@@ -28,6 +42,15 @@ export const isFeaturedEvent = (event: {
   FEATURED_EVENT_IDS.has(getBaseEventId(event.id ?? '')) ||
   FEATURED_TERMS.some((re) =>
     [event.event_name, event.description, event.organizer_contact].some((t) => t && re.test(t)),
+  );
+
+export const isTalksOnTuesdaysEvent = (event: {
+  event_name: string;
+  description?: string | null;
+  organizer_contact?: string | null;
+}): boolean =>
+  [event.event_name, event.description, event.organizer_contact].some(
+    (t) => t && TALKS_ON_TUESDAYS_PATTERN.test(t),
   );
 
 /** Name reduced to lowercase alphanumerics, so punctuation/emoji variants match. */
@@ -54,5 +77,28 @@ export const dedupeFeaturedEvents = <T extends { id: string; event_name: string;
     seenSeries.add(base);
     if (listing) seenListings.add(listing);
     return true;
+  });
+};
+
+/**
+ * Builds the home-page featured carousel from the full upcoming event list.
+ * Expects events in chronological order, so the Talks on Tuesdays cap keeps
+ * the next five upcoming talks rather than an arbitrary five.
+ */
+export const selectFeaturedEvents = <
+  T extends {
+    id: string;
+    event_name: string;
+    event_date: string;
+    description?: string | null;
+    organizer_contact?: string | null;
+  },
+>(events: T[]): T[] => {
+  const featured = dedupeFeaturedEvents(events.filter((event) => isFeaturedEvent(event)));
+  let talksCount = 0;
+  return featured.filter((event) => {
+    if (!isTalksOnTuesdaysEvent(event)) return true;
+    talksCount += 1;
+    return talksCount <= TALKS_ON_TUESDAYS_FEATURED_LIMIT;
   });
 };
